@@ -1,4 +1,4 @@
-import { App, PluginSettingTab, Setting } from "obsidian";
+import { App, PluginSettingTab, Setting, Vault } from "obsidian";
 import { appHasDailyNotesPluginLoaded } from "obsidian-daily-notes-interface";
 import type { ILocaleOverride, IWeekStartOption } from "obsidian-calendar-ui";
 
@@ -18,6 +18,8 @@ export interface ISettings {
   weeklyNoteFolder: string;
 
   localeOverride: ILocaleOverride;
+
+  testValue: string;
 }
 
 const weekdays = [
@@ -42,6 +44,8 @@ export const defaultSettings = Object.freeze({
   weeklyNoteFolder: "",
 
   localeOverride: "system-default",
+
+  testValue: "",
 });
 
 export function appHasPeriodicNotesPluginLoaded(): boolean {
@@ -52,10 +56,12 @@ export function appHasPeriodicNotesPluginLoaded(): boolean {
 
 export class CalendarSettingsTab extends PluginSettingTab {
   private plugin: CalendarPlugin;
+  vault: Vault;
 
-  constructor(app: App, plugin: CalendarPlugin) {
+  constructor(app: App, plugin: CalendarPlugin, vault: Vault) {
     super(app, plugin);
     this.plugin = plugin;
+    this.vault = vault;
   }
 
   display(): void {
@@ -103,6 +109,7 @@ export class CalendarSettingsTab extends PluginSettingTab {
       text: "Advanced Settings",
     });
     this.addLocaleOverrideSetting();
+    this.addDefaultFolderForNotesSetting();
   }
 
   addDotThresholdSetting(): void {
@@ -232,6 +239,27 @@ export class CalendarSettingsTab extends PluginSettingTab {
         dropdown.onChange(async (value) => {
           this.plugin.writeOptions(() => ({
             localeOverride: value as ILocaleOverride,
+          }));
+        });
+      });
+  }
+
+  addDefaultFolderForNotesSetting(): void {
+
+    new Setting(this.containerEl)
+      .setName("Default notes folder:")
+      .setDesc(
+        "Set this if you want to change the default folder where new files are created"
+      )
+      .addDropdown((dropdown) => {
+        
+        dropdown.setValue(this.plugin.options.testValue);
+        this.vault.getAllFolders(true).forEach((folderData) => {
+          dropdown.addOption(folderData.path, folderData.path);
+        });
+        dropdown.onChange(async (value) => {
+          this.plugin.writeOptions(() => ({
+            testValue: value as string,
           }));
         });
       });
